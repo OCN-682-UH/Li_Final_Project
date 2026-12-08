@@ -47,7 +47,7 @@ Today, effective crop monitoring strategies could be utilized as a mechanism to 
 │   └── Final Independent Project Script.qmd
 └── README.md    
 ```
-**Data Acquisition:**  The data was collected through December 2025 to April 2026 for my own research project. Access to these photos was granted by my advisor Dr. Tomoaki Miura. Due to the very large size of all the images, uploading them directly into github was not plausible. As an alternative, ____ is a link to the google drive with all the images for the camera Voopeak 01. 
+**Data Acquisition:**  The data was collected through December 2025 to April 2026 for my own research project. Access to these photos was granted by my advisor Dr. Tomoaki Miura. Due to the very large size of all the images, uploading them directly into github was not plausible. As an alternative, [here](https://drive.google.com/drive/folders/1cYFpsG0nbCzB6TmXzd9BROYQaUpNqo5x?usp=sharing) is a link to the google drive with all the images for the camera Voopeak 01. 
 
 **Packages Needed**
 
