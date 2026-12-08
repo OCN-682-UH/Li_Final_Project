@@ -3,7 +3,7 @@
 OCN 682 / MBIO 612, Fall 2026: Final Project Report
 By Timothy Li
 
-**Published report:** [Finished Report]((https://01a2571d-881b-725f-db06-1b2d9e459d1f.share.connect.posit.cloud))
+**Published report:** [Finished Report](https://01a2571d-881b-725f-db06-1b2d9e459d1f.share.connect.posit.cloud)
 
 **Background:** Hawaiʻi currently imports over 140 million pounds of rice annually (UH News, 2025) and the rising cost of local food production has made it increasingly more difficult to decrease our reliance on imported goods. There is, however, interest in reinvigorating local agricultural production due to ample suitable land and policy goals to enhance food security and self-sufficiency, but the question of ‘how?’ arises.
 
