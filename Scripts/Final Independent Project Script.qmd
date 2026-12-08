@@ -1,0 +1,545 @@
+---
+title: "Final Independent Project"
+author: "Timothy Li"
+date: "`r Sys.Date()`"
+format:
+  html:
+    code-fold: true
+    code-summary: Show Code
+    embed-resources: true
+editor: visual
+execute:
+  warning: false
+  message: false
+  eval: true
+theme: zephyr
+---
+
+# Final Project: **Analyzing RGB Wildlife Cameras to Monitor Rice Plant Greenness**
+
+### Background
+
+Hawaiʻi currently imports over 140 million pounds of rice annually (UH News, 2025) and the rising cost of local food production has made it increasingly more difficult to decrease our reliance on imported goods. There is, however, interest in reinvigorating local agricultural production due to ample suitable land and policy goals to enhance food security and self-sufficiency, but the question of ‘how?’ arises.
+
+Rice was once a major crop in Hawaiʻi and consistent rainfall on the windward side of the Hawaiian Islands provided abundant moisture for this crop (Giambelluca et al., 2013). However, because rice has not been grown on the islands for decades, local farmers face many uncertainties including invasive species, pests and disease, and land preparation which would only increase impending costs. Local and small farmers need cost-effective, accessible tools to reduce costs and support viable crop production on the island.
+
+Today, effective crop monitoring strategies could be utilized as a mechanism to combat the challenges of high labor costs, mainland competition, and shifting consumer preferences. RGB wildlife cameras are a cheap alternative to more advanced remote sensing technologies with the potential to become an effective monitoring tool. These cameras are cost-effective, user-friendly, and ideal for high resolution visual tasks (Pinkas et al., 2024).
+
+### Objectives
+
+The overarching goal of this project is to contribute to developing profitable rice farming practices for small-scale farmers in Hawaiʻi. This research is aimed at assessing the utility of low-cost RGB wildlife cameras as a cost-effective tool to capture the intensity of green light reflected by rice plant leaves, or “greenness”, and monitor rice plant nutrient status. The research is designed to answer two specific questions: 
+
+\(i\) Can low-cost RGB wildlife cameras accurately quantify rice greenness changes? 
+
+\(ii\) Do greenness measurements computed from low-cost RGB camera images correlate well with leaf nitrogen status to optimize nitrogen fertilization and increase rice yields in Hawaiʻi?
+
+### Methods
+
+The following code below is the process by which I analyzed photos of two different varieties of rice, Koshihikari and Hitomebore, across their entire growing season. This code is currently specified to photos from the Voopeak 01 camera, one of the six cameras we used to capture photos of the rice.
+
+##### Step 1: Load in our libraries
+
+```{r}
+##### Load in Libraries ##### 
+
+library(purrr)
+library(exifr)
+library(tidyverse)
+library(magick)
+library(jpeg)
+library(grid)
+library(ggplot2)
+library(here)
+
+# Packages were installed in the console 
+```
+
+##### Step 2: Read in the Data
+
+```{r}
+##### Read in Data ##### 
+
+folder <- here("Data", "VP01 Game Camera Images")
+
+photos <- list.files(
+  folder,
+  pattern = "\\.JPG$", # Filters for files ending in .JPG 
+  ignore.case = TRUE, # Not case sensitive
+  full.name = TRUE, # Full path name
+  recursive = TRUE # Looks within VP01 Game Camera Images Subfolders
+)
+
+head(photos)
+```
+
+##### Step 3: Create Functions for Image Analysis
+
+The first function `get_exif_tag` is a necessary defense function against potential errors of extracting metadata from the images where as the second function `photo_analysis` actually takes the images to compute GCC values.
+
+```{r}
+##### Create Functions for Image Analysis #####
+
+##################################
+# Function 1 #
+##################################
+
+get_exif_tag <- function(df, col) { # Inputs a data frame and column name
+  df |>
+    pluck(col, 1, .default = NA_character_) |> # Goes to column 'col', grabs its 1st row (value), or returns NA if that value is missing
+    as.character() |>
+    na_if("") # If no column at all, return NA as well
+} # Uses Purrr 
+
+##################################
+# Function 2 #
+##################################
+
+photo_analysis <- function(path){
+  
+  start_time <- Sys.time()
+  message(format(start_time, "[%H:%M:%S]"), " Processing: ", basename(path)) # Prints a progress log with a timestamp and filename in the console
+  
+  path <- normalizePath(path, winslash = "/", mustWork = TRUE) # mustWork = TRUE tells function to throw an error if a file doesn't exist in the path but portion of code standardizes file path
+  
+  img <- readJPEG(path)
+  
+  height <- dim(img)[1]
+  width <- dim(img)[2]
+  
+  meta <- read_exif( # Reads EXIF metadata
+    path,
+    tags = c("DateTimeOriginal", "CreateDate", "FileModifyDate")
+  ) # Looks for these three specific tags in the metadata
+  
+  time <- get_exif_tag(meta, "DateTimeOriginal") # Get the original time of photo taken first with help of first function
+  if (is.na(time)) time <- get_exif_tag(meta, "CreateDate") # If original time does not exist, takes file creation date
+  if (is.na(time)) time <- get_exif_tag(meta, "FileModifyDate") # If neither exist, takes last modification date
+  
+  time_real <- time |>
+    str_remove("([+-]\\d{2}:\\d{2}|Z)$") |> # Standardizes formatting
+    ymd_hms(tz = "Pacific/Honolulu") # Formats date / time
+  
+  pixels <- data.frame( # Creating pixel data frame
+    y = rep(1:height, times = width), # Y-coord for every pixel
+    x = rep(1:width, each = height), # X-coord for every pixel
+    R = round(as.vector(img[,,1]) * 255), # Extracts red color and scales from 0 to 255 (8 bits)
+    G = round(as.vector(img[,,2]) * 255), # Extracts green color and scales from 0 to 255 (8 bits)
+    B = round(as.vector(img[,,3]) * 255) # # Extracts blue color and scales from 0 to 255 (8 bits)
+  )
+  
+  rects <- list( # Defines pixel coordinates for regions of interest (Rectangles)
+    list(x=1250, y=800, width=500, height=2750),
+    list(x=3050, y=800, width=500, height=2750),
+    list(x=5000, y=800, width=500, height=2750),
+    list(x=7100, y=800, width=500, height=2750)
+  )
+  
+  gcc_means <- numeric(4) # Creating empty vector for for loop
+  
+  for(i in 1:4){
+    
+    r <- rects[[i]]
+    
+    tmp <- pixels |>
+      filter(
+        x >= r$x, # Left boundary
+        x < r$x + r$width, # Right boundary
+        y >= r$y, # Top boundary
+        y < r$y + r$height # bottom boundary
+      ) |>
+      filter( # Excluding pixels that are 0 or 255 
+        !(R %in% c(0, 255) |
+            G %in% c(0, 255) |
+            B %in% c(0, 255)) 
+      ) |>
+      mutate(
+        GCC = G/(R+G+B) # Calculating GCC for every pixel 
+      )
+    
+    gcc_means[i] <- mean(tmp$GCC, na.rm=TRUE) # Computes the average GCC for box 'i' and saves it into the results vector
+  }
+  
+  data.frame( # Returns one summary table with these data points for each photo
+    File = basename(path),
+    Time = time_real,
+    Rect1 = gcc_means[1],
+    Rect2 = gcc_means[2],
+    Rect3 = gcc_means[3],
+    Rect4 = gcc_means[4]
+  )
+  
+}
+```
+
+##### Step 4: Run the Images Through the Functions
+
+```{r}
+##### Compute Image Analysis #####
+
+indices <- seq(1, length(photos), by = 50) # input 1 in every 50 photos into the photo_analysis function. This can be changed to analyze however many photos you want to analyze
+
+GCC_dataset <- map_dfr(photos[indices], photo_analysis) # Run the photos through the function
+
+GCC_dataset$Date <- as.Date(GCC_dataset$Time, tz = "Pacific/Honolulu") # Creates new column with just the date in the GCC dataset 
+
+head(GCC_dataset)
+```
+
+Here are two examples of what the photos look like after they run through the function:
+
+![Rice Image with Regions of Interest (Rectangles) for Reference (January 21st)](../Data/Image_Analysis_Example_Photo_1.png)
+
+![Rice Image with Regions of Interest (Rectangles) for Reference (March 7th)](../Data/Image_Analysis_Example_Photo_2.png)
+
+##### Step 5: Create Time Series Plots for Each Area of Interest
+
+```{r}
+#| label: fig-GCC-timeseries
+#| out-width: "90%"
+#| fig-width: 8
+#| fig-height: 6
+#| fig-align: "center"
+
+##### Create Graphs for Each Designated Area (Rectangle) Across Growing Period ##### 
+
+##################################
+# For Rectangle 1 #
+##################################
+
+Rect1 <- ggplot(GCC_dataset, aes(x = Date, y = Rect1)) + 
+  geom_point(color = "blue", size = 2) +
+  labs(
+    title = "Rectange 1 (Blue) of Koshihikari GCC Values Over Growing Period",
+    x = "Date",
+    y = "Rectangle 1 GCC"
+  ) +
+  theme_bw() +
+  theme(
+    plot.title = element_text(size = 14, face = "bold"),
+    axis.title.x = element_text(size = 12, face = "bold"),
+    axis.title.y = element_text(size = 12, face = "bold", vjust = 2)
+  ) 
+
+##################################
+# For Rectangle 2 #
+##################################
+
+Rect2 <- ggplot(GCC_dataset, aes(x = Date, y = Rect2)) +
+  geom_point(color = "red", size = 2) +
+  labs(
+    title = "Rectange 2 (Red) of Koshihikari GCC Values Over Growing Period",
+    x = "Date",
+    y = "Rectangle 2 GCC"
+  ) +
+  theme_bw() +
+  theme(
+    plot.title = element_text(size = 14, face = "bold"),
+    axis.title.x = element_text(size = 12, face = "bold"),
+    axis.title.y = element_text(size = 12, face = "bold", vjust = 2)
+  ) 
+
+##################################
+# For Rectangle 3 #
+##################################
+
+Rect3 <- ggplot(GCC_dataset, aes(x = Date, y = Rect3)) +
+  geom_point(color = "green", size = 2) +
+  labs(
+    title = "Rectange 3 (Green) of Hitomebore GCC Values Over Growing Period",
+    x = "Date",
+    y = "Rectangle 3 GCC"
+  ) +
+  theme_bw() +
+  theme(
+    plot.title = element_text(size = 14, face = "bold"),
+    axis.title.x = element_text(size = 12, face = "bold"),
+    axis.title.y = element_text(size = 12, face = "bold", vjust = 2)
+  ) 
+
+##################################
+# For Rectangle 4 #
+##################################
+
+Rect4 <- ggplot(GCC_dataset, aes(x = Date, y = Rect4)) +
+  geom_point(color = "black", size = 2) +
+  labs(
+    title = "Rectange 4 (Black) of Hitomebore GCC Values Over Growing Period",
+    x = "Date",
+    y = "Rectangle 4 GCC"
+  ) +
+  theme_bw() +
+  theme(
+    plot.title = element_text(size = 14, face = "bold"),
+    axis.title.x = element_text(size = 12, face = "bold"),
+    axis.title.y = element_text(size = 12, face = "bold", vjust = 2)
+  ) 
+
+
+Rect1
+Rect2
+Rect3
+Rect4
+```
+
+##### Step 6: Save Full Time Series Plots
+
+```{r}
+##### Save Full Time Series Plots #####
+
+ggsave(here("Outputs", "Full Time Series Plots", "Koshihikari Rectangle 1 Blue.png"), plot = Rect1, width = 8, height = 6, dpi = 300)
+ggsave(here("Outputs", "Full Time Series Plots", "Koshihikari Rectangle 2 Red.png"), plot = Rect2, width = 8, height = 6, dpi = 300)
+ggsave(here("Outputs", "Full Time Series Plots", "Hitomebore Rectangle 3 Green.png"), plot = Rect3, width = 8, height = 6, dpi = 300)
+ggsave(here("Outputs", "Full Time Series Plots", "Hitomebore Rectangle 4 Black.png"), plot = Rect4, width = 8, height = 6, dpi = 300)
+```
+
+##### Step 7: Index the Observation Days for Groupings
+
+```{r}
+##### Index Observation Days #####
+ 
+dates <- GCC_dataset |> # Creates a table to assign unique day numbers to unique calendar dates
+  distinct(Date) |> # Removes duplicates
+  arrange(Date) |> # Order dates chronologically
+  mutate(day_number = row_number()) # Earliest date is row 1, group 1
+
+# Add day number to each photo
+GCC_dataset <- GCC_dataset |>
+  left_join(dates, by = "Date")
+
+head(GCC_dataset)
+```
+
+##### Step 8: Create 3-day 95th Percentile Time Series
+
+```{r}
+#| label: fig-GCC-percentile
+#| out-width: "90%"
+#| fig-width: 8
+#| fig-height: 6
+#| fig-align: "center"
+
+##### Create 3-day 95th Percentile Time Series ##### 
+
+##################################
+# For Rectangle 1 #
+##################################
+
+GCC_95_Rect1 <- dates |>
+  filter(day_number <= max(day_number) - 2) |> # Doesn't count last 2 days to ensure all groups have 3 days
+  rowwise() |> # Calculate the 3-day window one at a time
+  mutate(
+    group = day_number,# Each 3-day window is labelled by its starting day number
+    Date = dates$Date[day_number + 1], # Assigns the middle date as representative for plot
+    Rect1 = quantile(
+      GCC_dataset$Rect1[ # Taking the GCC values for just Rectangle 1 (Blue)
+        GCC_dataset$day_number >= day_number &
+          GCC_dataset$day_number <= day_number + 2
+      ],
+      0.95, # Specifying the 95th percentile
+      na.rm = TRUE
+    )
+  ) |>
+  ungroup() |> # Switches off rowwise()
+  select(group, Date, Rect1)
+
+GCC_95_Rect1_graph <- ggplot(GCC_95_Rect1, aes(x = Date, y = Rect1)) +
+  geom_point(color = "blue", size = 2) +
+  scale_x_date(breaks = GCC_95_Rect1$Date[seq(1, nrow(GCC_95_Rect1), by = 2)], labels = format(GCC_95_Rect1$Date[seq(1, nrow(GCC_95_Rect1), by = 2)], "%b %d")) +
+  labs(
+    title = "Rectange 1 (Blue) of Koshihikari 3-day 95th Percentile GCC Values Over Growing Period",
+    x = "Date",
+    y = "Rectangle 1 3-day 95th Percentile GCC"
+  ) +
+  theme_bw() +
+  theme(
+    plot.title = element_text(size = 14, face = "bold"),
+    axis.title.x = element_text(size = 12, face = "bold"),
+    axis.title.y = element_text(size = 12, face = "bold", vjust = 2),
+    axis.text.x = element_text(angle = 45, hjust = 1)
+    ) 
+
+##################################
+# For Rectangle 2 #
+##################################
+
+# Follows same process as Rect1 but swtiched to Rect2
+
+# Create rolling 3-day groups
+GCC_95_Rect2 <- dates |>
+  filter(day_number <= max(day_number) - 2) |>
+  rowwise() |>
+  mutate(
+    group = day_number,
+    Date = dates$Date[day_number + 1],
+    Rect2 = quantile(
+      GCC_dataset$Rect2[
+        GCC_dataset$day_number >= day_number &
+          GCC_dataset$day_number <= day_number + 2
+      ],
+      0.95,
+      na.rm = TRUE
+    )
+  ) |>
+  ungroup() |>
+  select(group, Date, Rect2)
+
+GCC_95_Rect2_graph <- ggplot(GCC_95_Rect2, aes(x = Date, y = Rect2)) +
+  geom_point(color = "red", size = 2) +
+  scale_x_date(breaks = GCC_95_Rect2$Date[seq(1, nrow(GCC_95_Rect2), by = 2)], labels = format(GCC_95_Rect2$Date[seq(1, nrow(GCC_95_Rect2), by = 2)], "%b %d")) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+  labs(
+    title = "Rectange 2 (Red) of Koshihikari 3-day 95th Percentile GCC Values Over Growing Period",
+    x = "Date",
+    y = "Rectangle 2 3-day 95th Percentile GCC"
+  ) +
+  theme_bw() +
+  theme(
+    plot.title = element_text(size = 14, face = "bold"),
+    axis.title.x = element_text(size = 12, face = "bold"),
+    axis.title.y = element_text(size = 12, face = "bold", vjust = 2),
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  ) 
+
+##################################
+# For Rectangle 3 #
+##################################
+
+# Follows same process as Rect1 but swtiched to Rect3
+
+# Create rolling 3-day groups
+GCC_95_Rect3 <- dates |>
+  filter(day_number <= max(day_number) - 2) |>
+  rowwise() |>
+  mutate(
+    group = day_number,
+    Date = dates$Date[day_number + 1],
+    Rect3 = quantile(
+      GCC_dataset$Rect3[
+        GCC_dataset$day_number >= day_number &
+          GCC_dataset$day_number <= day_number + 2
+      ],
+      0.95,
+      na.rm = TRUE
+    )
+  ) |>
+  ungroup() |>
+select(group, Date, Rect3)
+
+GCC_95_Rect3_graph <- ggplot(GCC_95_Rect3, aes(x = Date, y = Rect3)) +
+  geom_point(color = "green", size = 2) +
+  scale_x_date(breaks = GCC_95_Rect3$Date[seq(1, nrow(GCC_95_Rect3), by = 2)], labels = format(GCC_95_Rect3$Date[seq(1, nrow(GCC_95_Rect3), by = 2)], "%b %d")) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+  labs(
+    title = "Rectange 3 (Green) of Hitomebore 3-day 95th Percentile GCC Values Over Growing Period",
+    x = "Date",
+    y = "Rectangle 3 3-day 95th Percentile GCC"
+  ) +
+  theme_bw() +
+  theme(
+    plot.title = element_text(size = 14, face = "bold"),
+    axis.title.x = element_text(size = 12, face = "bold"),
+    axis.title.y = element_text(size = 12, face = "bold", vjust = 2),
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  ) 
+
+##################################
+# For Rectangle 4 #
+##################################
+
+# Follows same process as Rect1 but swtiched to Rect4
+
+# Create rolling 3-day groups
+GCC_95_Rect4 <- dates |>
+  filter(day_number <= max(day_number) - 2) |>
+  rowwise() |>
+  mutate(
+    group = day_number,
+    Date = dates$Date[day_number + 1],
+    Rect4 = quantile(
+      GCC_dataset$Rect4[
+        GCC_dataset$day_number >= day_number &
+          GCC_dataset$day_number <= day_number + 2
+      ],
+      0.95,
+      na.rm = TRUE
+    )
+  ) |>
+  ungroup() |>
+  select(group, Date, Rect4)
+
+GCC_95_Rect4_graph <- ggplot(GCC_95_Rect4, aes(x = Date, y = Rect4)) +
+  geom_point(color = "black", size = 2) +
+  scale_x_date(breaks = GCC_95_Rect4$Date[seq(1, nrow(GCC_95_Rect4), by = 2)], labels = format(GCC_95_Rect4$Date[seq(1, nrow(GCC_95_Rect4), by = 2)], "%b %d")) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+  labs(
+    title = "Rectange 4 (Black) of Hitomebore 3-day 95th Percentile GCC Values Over Growing Period",
+    x = "Date",
+    y = "Rectangle 4 3-day 95th Percentile GCC"
+  ) +
+  theme_bw() +
+  theme(
+    plot.title = element_text(size = 14, face = "bold"),
+    axis.title.x = element_text(size = 12, face = "bold"),
+    axis.title.y = element_text(size = 12, face = "bold", vjust = 2),
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  ) 
+
+GCC_95_Rect1
+GCC_95_Rect1_graph
+GCC_95_Rect2
+GCC_95_Rect2_graph
+GCC_95_Rect3
+GCC_95_Rect3_graph
+GCC_95_Rect4
+GCC_95_Rect4_graph
+
+```
+
+##### Step 9: Save 3-day 9th Percentile Time Series
+
+```{r}
+##### Save 3-day 95th Percentile Time Series #####
+
+ggsave(here("Outputs", "3-day 95th Percentile Time Series", "Koshihikari 3-day 95th Percentile Rectangle 1 Blue.png"), plot = GCC_95_Rect1_graph, width = 18, height = 8, dpi = 300)
+ggsave(here("Outputs", "3-day 95th Percentile Time Series", "Koshihikari 3-day 95th Percentile Rectangle 2 Red.png"), plot = GCC_95_Rect2_graph, width = 18, height = 8, dpi = 300)
+ggsave(here("Outputs", "3-day 95th Percentile Time Series", "Hitomebore 3-day 95th Percentile Rectangle 3 Green.png"), plot = GCC_95_Rect3_graph, width = 18, height = 8, dpi = 300)
+ggsave(here("Outputs", "3-day 95th Percentile Time Series", "Hitomebore 3-day 95th Percentile Rectangle 4 Black.png"), plot = GCC_95_Rect4_graph, width = 18, height = 8, dpi = 300)
+```
+
+### Analysis of the Results 
+
+When analyzing these time series, five takeaways stood out:
+
+- The image analysis more accurately quantifies percent cover as opposed to "greenness"
+
+- The size of the region of interest impacts GCC time series
+
+- The nadir look is better for analyzing rice growth than the oblique look
+
+- The Kona low and bad weather spells had significant impact on GCC values in March to April
+
+- The images can help with heading identification
+
+### Challenges, Issues, and Lessons Learned
+
+- The run time is extremely long for processing photos, especially if all 2,000 of them are being run through the function
+
+  - The amount of photos run through the function impacts the scales of the plots as they are designed to plot every photo
+
+  - For this project, I set the indices to run about 40 photos
+
+- The function requires manual inputs of pixels to determine region of interest. I tested multiple sizes and areas manually to put in the function once an appropriate region was found
+
+- Extracting metadata from images is very difficult for me!
+
+- There must be ways to increase the efficiency of this code that I haven't figured out yet
+
+### Literature Cited
+
+Giambelluca, T.W., Q. Chen, A.G. Frazier, J.P. Price, Y.-L. Chen, P.-S. Chu, J.K. Eischeid, and D.M. Delparte, 2013: Online Rainfall Atlas of Hawai‘i. Bull. Amer. Meteor. Soc. 94, 313-316, doi: 10.1175/BAMS-D-11-00228.1
+
+Pinkas, J., Toman, P., & Svoboda, J. (2024). Comparison of RGB and multispectral cameras for targeted applications in agriculture. Acta Polytechnica CTU Proceedings, 51, 69–74.[ https://doi.org/10.14311/APP.2024.51.0069](https://doi.org/10.14311/APP.2024.51.0069)
+
+UH News. (2025, September). Can Hawaiʻi grow rice again? University of Hawai’i News, 3.
+
+### That is all for this Final Independent Project. Mahalo for Viewing!! 
