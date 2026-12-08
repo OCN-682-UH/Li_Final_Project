@@ -506,7 +506,7 @@ ggsave(here("Outputs", "3-day 95th Percentile Time Series", "Hitomebore 3-day 95
 ggsave(here("Outputs", "3-day 95th Percentile Time Series", "Hitomebore 3-day 95th Percentile Rectangle 4 Black.png"), plot = GCC_95_Rect4_graph, width = 18, height = 8, dpi = 300)
 ```
 
-### Analysis of the Results 
+### Analysis of the Results
 
 When analyzing these time series, five takeaways stood out:
 
@@ -538,8 +538,8 @@ When analyzing these time series, five takeaways stood out:
 
 Giambelluca, T.W., Q. Chen, A.G. Frazier, J.P. Price, Y.-L. Chen, P.-S. Chu, J.K. Eischeid, and D.M. Delparte, 2013: Online Rainfall Atlas of Hawai‘i. Bull. Amer. Meteor. Soc. 94, 313-316, doi: 10.1175/BAMS-D-11-00228.1
 
-Pinkas, J., Toman, P., & Svoboda, J. (2024). Comparison of RGB and multispectral cameras for targeted applications in agriculture. Acta Polytechnica CTU Proceedings, 51, 69–74.[ https://doi.org/10.14311/APP.2024.51.0069](https://doi.org/10.14311/APP.2024.51.0069)
+Pinkas, J., Toman, P., & Svoboda, J. (2024). Comparison of RGB and multispectral cameras for targeted applications in agriculture. Acta Polytechnica CTU Proceedings, 51, 69–74.<https://doi.org/10.14311/APP.2024.51.0069>
 
 UH News. (2025, September). Can Hawaiʻi grow rice again? University of Hawai’i News, 3.
 
-### That is all for this Final Independent Project. Mahalo for Viewing!! 
+### That is all for this Final Independent Project. Mahalo for Viewing!!
