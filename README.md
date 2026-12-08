@@ -15,7 +15,7 @@ By Timothy Li
 
 **Repository Structure**
 ```text
-/Tapat_Final_Project
+/Li_Final_Project
 ├── /Data
 │   ├── /VP01 Game Camera Images
 │   │   ├── .DS_Store
