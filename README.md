@@ -5,7 +5,11 @@ By Timothy Li
 
 **Published report:** [Finished Report]([https://01a1c6cc-572f-2f79-f8bd-dc0691fb4d09.share.connect.posit.cloud/](https://01a2571d-881b-725f-db06-1b2d9e459d1f.share.connect.posit.cloud))
 
-**Background:** 
+**Background:** Hawaiʻi currently imports over 140 million pounds of rice annually (UH News, 2025) and the rising cost of local food production has made it increasingly more difficult to decrease our reliance on imported goods. There is, however, interest in reinvigorating local agricultural production due to ample suitable land and policy goals to enhance food security and self-sufficiency, but the question of ‘how?’ arises.
+
+Rice was once a major crop in Hawaiʻi and consistent rainfall on the windward side of the Hawaiian Islands provided abundant moisture for this crop (Giambelluca et al., 2013). However, because rice has not been grown on the islands for decades, local farmers face many uncertainties including invasive species, pests and disease, and land preparation which would only increase impending costs. Local and small farmers need cost-effective, accessible tools to reduce costs and support viable crop production on the island.
+
+Today, effective crop monitoring strategies could be utilized as a mechanism to combat the challenges of high labor costs, mainland competition, and shifting consumer preferences. RGB wildlife cameras are a cheap alternative to more advanced remote sensing technologies with the potential to become an effective monitoring tool. These cameras are cost-effective, user-friendly, and ideal for high resolution visual tasks (Pinkas et al., 2024).
 
 **Objectives / Research Questions:** The overarching goal of this project is to contribute to developing profitable rice farming practices for small-scale farmers in Hawaiʻi. This research is aimed at assessing the utility of low-cost RGB wildlife cameras as a cost-effective tool to capture the intensity of green light reflected by rice plant leaves, or “greenness”, and monitor rice plant nutrient status. The research is designed to answer two specific questions: 
 
