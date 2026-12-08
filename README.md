@@ -14,6 +14,32 @@ By Timothy Li
 (ii) Do greenness measurements computed from low-cost RGB camera images correlate well with leaf nitrogen status to optimize nitrogen fertilization and increase rice yields in Hawaiʻi?
 
 **Repository Structure**
-
+```text
+/Tapat_Final_Project
+├── /Data
+│   ├── /VP01 Game Camera Images
+│   │   ├── .DS_Store
+│   └── .DS_Store
+│   └── Image_Analysis_Example_Photo_1.png
+│   └── Image_Analysis_Example_Photo_2.png
+├── /Outputs
+│   ├── /3-day 95th Percentile Time Series
+│   │   ├── Hitomebore 3-day 95th Percentile Rectangle 3 Green.png
+│   │   ├── Hitomebore 3-day 95th Percentile Rectangle 4 Black.png
+│   │   ├── Koshihikari 3-day 95th Percentile Rectangle 1 Blue.png
+│   │   ├── Koshihikari 3-day 95th Percentile Rectangle 2 Red.png
+│   ├── /Full Time Series Plots
+│   │   ├── Hitomebore Rectangle 3 Green.png
+│   │   ├── Hitomebore Rectangle 4 Black.png
+│   │   ├── Koshihikari Rectangle 1 Blue.png
+│   │   ├── Koshihikari Rectangle 2 Red.png
+│   └── .DS_Store
+│   └── Final Independent Project Presentation.pdf
+├── /Scripts
+│   └── rsconnect/documents/Final Independent Project Script.qmd/connect.posit.cloud/timothyli1
+│   └── Final Independent Project Script.html
+│   └── Final Independent Project Script.qmd
+└── README.md    
+```
 
 **Reproducability** 
