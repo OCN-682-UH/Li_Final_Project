@@ -183,6 +183,8 @@ GCC_dataset <- map_dfr(photos[indices], photo_analysis) # Run the photos through
 GCC_dataset$Date <- as.Date(GCC_dataset$Time, tz = "Pacific/Honolulu") # Creates new column with just the date in the GCC dataset 
 
 head(GCC_dataset)
+
+write.csv(GCC_dataset, here("Data", "Raw", "GCC_dataset.csv"), row.names = FALSE)
 ```
 
 Here are two examples of what the photos look like after they run through the function:
