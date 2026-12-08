@@ -1,0 +1,9 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+
+# Game camera photos are too large for GitHub — stored on Google Drive instead and linked in README
+100MEDIA/
+101MEDIA/
+102MEDIA/
