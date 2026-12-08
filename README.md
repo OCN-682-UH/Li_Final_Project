@@ -21,6 +21,8 @@ Today, effective crop monitoring strategies could be utilized as a mechanism to 
 ```text
 /Li_Final_Project
 ├── /Data
+│   ├── /Processed
+│   │   ├── GCC_dataset.csv
 │   ├── /VP01 Game Camera Images
 │   │   ├── .DS_Store
 │   └── .DS_Store
