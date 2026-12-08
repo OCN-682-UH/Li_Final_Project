@@ -45,12 +45,9 @@ Today, effective crop monitoring strategies could be utilized as a mechanism to 
 │   └── Final Independent Project Script.qmd
 └── README.md    
 ```
+**Data Acquisition:**  The data was collected through December 2025 to April 2026 for my own research project. Access to these photos was granted by my advisor Dr. Tomoaki Miura. Due to the very large size of all the images, uploading them directly into github was not plausible. As an alternative, ____ is a link to the google drive with all the images for the camera Voopeak 01. 
 
-**Reproducability** 
-
-****Data Acquisition:**** The data was collected through December 2025 to April 2026 for my own research project. Access to these photos was granted by my advisor Dr. Tomoaki Miura. Due to the very large size of all the images, uploading them directly into github was not plausible. As an alternative, ____ is a link to the google drive with all the images for the camera Voopeak 01. 
-
-****Packages Needed****
+**Packages Needed**
 
 ```text
 install.packages("tidyverse")
@@ -63,7 +60,7 @@ install.packages("purrr")
 install.packages("here")
 ```
 
-****Order of Scripts/Functions:**** The first step is downloading the images to your computer from the shared google drive folder. Once downloaded, the only script to run is `Final Independent Project Script.qmd`. The file path will likely need to be adjusted to where the images were downloaded. 
+**Order of Scripts/Functions:** The first step is downloading the images to your computer from the shared google drive folder. Once downloaded, the only script to run is `Final Independent Project Script.qmd`. The file path will likely need to be adjusted to where the images were downloaded. 
 
-****Non-automated Steps:**** The code will run as originally written with no manual changes to be made for the current outputs. However, adjustments can be made to test various regions of interest or the number of photos run through the function. In the `photo_analysis` function, the lists in the `rects` object can be adjusted to create different sizes of regions of interest. For the `indices`, It ultimately be deleted entirely to input every photo as long as it's deleted from the `map_dfr()` step as well. Adjusting the `by = ` argument will also change how many photos are input. 
+**Non-automated Steps:** The code will run as originally written with no manual changes to be made for the current outputs. However, adjustments can be made to test various regions of interest or the number of photos run through the function. In the `photo_analysis` function, the lists in the `rects` object can be adjusted to create different sizes of regions of interest. For the `indices`, It ultimately be deleted entirely to input every photo as long as it's deleted from the `map_dfr()` step as well. Adjusting the `by = ` argument will also change how many photos are input. 
 
